@@ -263,6 +263,32 @@ translate([-8,16,6])
 rotate([90,0,0])
 cylinder(h = 64, r =0.7, $fn=180, center=true);
 
+// Boiler Bands
+boiler_band_positions = [-12, -3, 6, 18, 32, 46.5];
+boiler_band_width = 0.8;
+boiler_band_r = 10.3;
+boiler_rivet_d = 0.5;
+
+for (y = boiler_band_positions) {
+    // Band
+    translate([0,y,0])
+    rotate([90,0,0])
+    cylinder(h = boiler_band_width, r = boiler_band_r, $fn=180, center=true);
+
+    // Rivet Rings
+    for (dy = [-1, 1])
+        translate([0,y + dy * (boiler_band_width / 2 + 0.4),0])
+        rotate([90,0,0])
+        sphere_ring(boiler_rivet_d, 20.1, 48);
+}
+
+// Boiler Seam Rivets
+for (s = [-1, 1])
+    for (y = [-15 : 1.5 : 47])
+        if (min([for (b = boiler_band_positions) abs(y - b)]) > 1.2)
+            translate([s * 10.05 * cos(25), y, -10.05 * sin(25)])
+            sphere(d = boiler_rivet_d, $fn = 12);
+
 // Dunno
 //translate([0,-5,-8])
 //cube([22,50,3], center=true);
