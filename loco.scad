@@ -3,15 +3,140 @@
 driver_axle_v_center = -15;
 driver_outset = 6.5;
 
-front_driver_pos = 0;
-rear_driver_pos = -15;
+front_driver_pos = 16;
+main_driver_pos = 3.5;  
+rear_driver_pos = -9;
+driver_positions = [front_driver_pos, main_driver_pos, rear_driver_pos];
 
 
 pilot_axle_v_center = -17.5;
 pilot_outset = 6.5;
+front_pilot_pos = 46;
+rear_pilot_pos = 38;
 
-front_pilot_pos = 48;
-rear_pilot_pos = 32;
+trailing_axle_v_center = -17.5;
+trailing_outset = 6.5;
+front_trailing_pos = -22;
+rear_trailing_pos = -29.5;
+
+// Cab
+boiler_rear_y = -16;
+cab_length = 15;
+cab_pos = boiler_rear_y - cab_length / 2; 
+baseplate_front_y = 52;
+baseplate_rear_y = -34;
+
+crank_angle = 30; 
+crank_radius = 2.5;
+main_rod_len = 24; 
+return_crank_radius = 1.5;
+cylinder_rear_y = 33.5;
+guide_front_y = 23.5;  
+expansion_link_pos = [20, -12.5];
+valve_crosshead_pos = [30, -11]; 
+
+module link(x, p1, p2, r, t) {
+    hull() {
+        translate([x, p1[0], p1[1]]) rotate([0, 90, 0]) cylinder(h = t, r = r, $fn = 40, center = true);
+        translate([x, p2[0], p2[1]]) rotate([0, 90, 0]) cylinder(h = t, r = r, $fn = 40, center = true);
+    }
+}
+
+function crank_pin(axle_y, a, rad) =
+    [axle_y + rad * cos(a), driver_axle_v_center + rad * sin(a)];
+
+module running_gear_side(a) {
+    fp = crank_pin(front_driver_pos, a, crank_radius);   // front
+    mp = crank_pin(main_driver_pos,  a, crank_radius);   // main
+    rp = crank_pin(rear_driver_pos,  a, crank_radius);   // rear
+    ep = crank_pin(main_driver_pos, a - 90, return_crank_radius);  // eccentric pin
+    ch = [mp[0] + sqrt(pow(main_rod_len, 2) - pow(mp[1] - driver_axle_v_center, 2)),
+          driver_axle_v_center];                         // wrist pin
+
+    // Crankpins
+    translate([8.5, mp[0], mp[1]]) rotate([0, 90, 0]) cylinder(h = 2.8, r = 0.5, $fn = 40);
+    for (p = [fp, rp])
+        translate([8.5, p[0], p[1]]) rotate([0, 90, 0]) cylinder(h = 1.0, r = 0.5, $fn = 40);
+
+    // Coupling Rod
+    link(9.0, rp, fp, 0.6, 0.7);
+
+    // Main Rod
+    link(10.0, mp, ch, 0.55, 0.7);
+
+    // Crosshead and wrist pin
+    translate([12, ch[0], ch[1]]) cube([1.8, 2, 2], center = true);
+    translate([9.6, ch[0], ch[1]]) rotate([0, 90, 0]) cylinder(h = 1.6, r = 0.4, $fn = 40);
+
+    // Crosshead Guides
+    for (gz = [driver_axle_v_center + 1.25, driver_axle_v_center - 1.25])
+        translate([12, (guide_front_y + cylinder_rear_y) / 2, gz])
+            cube([1.6, cylinder_rear_y - guide_front_y, 0.5], center = true);
+
+    // Guide Yoke
+    difference() {
+        translate([8.5, guide_front_y - 0.5, -15.3]) cube([9, 1, 4.6], center = true);
+        translate([10, guide_front_y - 0.5, -14.5]) cube([1.2, 2, 4.4], center = true);
+    }
+
+    // Piston Rod
+    translate([12, (ch[0] + 1 + cylinder_rear_y) / 2, driver_axle_v_center])
+        rotate([90, 0, 0])
+            cylinder(h = cylinder_rear_y - ch[0] - 1, r = 0.35, $fn = 40, center = true);
+
+    // Return Crank and Eccentric Rod
+    link(10.8, mp, ep, 0.45, 0.6);
+    link(10.8, ep, expansion_link_pos, 0.35, 0.5);
+
+    // Expansion link and its hanger from the baseplate
+    translate([11.2, expansion_link_pos[0], expansion_link_pos[1]]) cube([1.2, 1, 3], center = true);
+    translate([11.2, expansion_link_pos[0], -10.25]) cube([1.2, 0.8, 1.5], center = true);
+
+    // Valve SPindle Rod
+    link(11.6, expansion_link_pos, valve_crosshead_pos, 0.35, 0.5);
+
+    // Valve Crosshead and Spindle
+    translate([11.55, valve_crosshead_pos[0], valve_crosshead_pos[1]]) cube([1, 1, 1], center = true);
+    translate([11.5, (valve_crosshead_pos[0] + 34) / 2, valve_crosshead_pos[1]])
+        rotate([90, 0, 0])
+            cylinder(h = 34 - valve_crosshead_pos[0], r = 0.3, $fn = 40, center = true);
+}
+
+// Whistle
+module whistle() {
+    $fn = 60;
+    cylinder(h = 1.5, r = 0.3); // stem
+    translate([0, 0, 1.5]) cylinder(h = 0.6, r = 0.55); // valve body
+    translate([0, 0, 2.1]) cylinder(h = 2.5, r = 0.7); // resonator
+    translate([0, 0, 4.6]) cylinder(h = 0.4, r1 = 0.7, r2 = 0.35); // cap
+    translate([0, 0, 1.8]) rotate([0, 90, 0]) cylinder(h = 1.6, r = 0.15); // valve stem
+}
+
+// Buffers
+module buffer() {
+    $fn = 60;
+    cylinder(h = 0.4, r = 1.4);                                   // flange
+    cylinder(h = 1.8, r = 0.8);                                   // stock
+    translate([0, 0, 1.8]) cylinder(h = 0.4, r = 1.6);            // head
+    translate([0, 0, 2.2]) scale([1, 1, 0.2]) sphere(r = 1.6);    // dome
+}
+
+// Headlamp
+module lamp() {
+    $fn = 80;
+    cylinder(h = 0.3, r = 2.6);                                  // mounting flange
+    translate([0, 0, 0.3]) cylinder(h = 1.0, r1 = 2.0, r2 = 2.3);  // housing
+    translate([0, 0, 1.3]) difference() {                        // front rim
+        cylinder(h = 0.3, r = 2.6);
+        translate([0, 0, -0.1]) cylinder(h = 0.5, r = 1.9);
+    }
+    translate([0, 0, 1.4]) scale([1, 1, 0.3]) sphere(r = 1.9);   // domed lens
+    translate([0, 0, 1.3]) difference() {                        // visor over the top half
+        cylinder(h = 0.8, r = 2.8);
+        translate([0, 0, -0.1]) cylinder(h = 1.0, r = 2.5);
+        translate([-3, 0, -0.1]) cube([6, 3, 1.0]);
+    }
+}
 
 
 // Bogie Wheel Function
@@ -115,6 +240,11 @@ translate([0,49.5,0])
 rotate([90,0,0])
 sphere_ring(0.5,8,12);
 
+// Headlamp
+translate([0,49.5,0])
+rotate([-90,0,0])
+lamp();
+
 // Steam Dome
 translate([0,12,9])
 sphere(3, $fn=180);
@@ -138,15 +268,94 @@ cylinder(h = 64, r =0.7, $fn=180, center=true);
 //cube([22,50,3], center=true);
 
 // Main Cab
-translate([0,-21,2])
-cube([20,15,20], center=true);
+difference() {
+    translate([0,cab_pos,2])
+    cube([20,cab_length,20], center=true);
+
+    // Interior
+    translate([0,cab_pos,2.5])
+    cube([18,cab_length - 2,18], center=true);
+
+    // Side Windows
+    for (y = [cab_pos + 1.75, cab_pos - 4.25])
+        translate([0,y,5.5])
+        cube([22,4.5,5], center=true);
+
+    // Front Windows
+    for (x = [-8, 8])
+        translate([x,cab_pos + cab_length / 2 - 0.5,9.5])
+        cube([2.4,3,3], center=true);
+
+    // Rear Windows
+    for (x = [-7, 7])
+        translate([x,cab_pos - cab_length / 2 + 0.5,5.5])
+        cube([3,3,5], center=true);
+
+    // Rear Doorway
+    translate([0,cab_pos - cab_length / 2 + 0.5,0.25])
+    cube([6,3,13.5], center=true);
+}
 
 // Baseplate
-translate([0,11,-8])
-cube([22,82,3], center=true);
+translate([0,(baseplate_front_y + baseplate_rear_y) / 2,-8])
+cube([22,baseplate_front_y - baseplate_rear_y,3], center=true);
+
+// Rear Buffers
+for (x = [-7, 7])
+    translate([x,baseplate_rear_y,-8])
+    rotate([90,0,0])
+    buffer();
+
+// Pilot
+pilot_len = 16; // how far the nose sticks out ahead of the baseplate
+pilot_half_w = 11.5; // half-width at the beam
+pilot_top_z = -7; // top of the plough face, at the beam
+pilot_bottom_z = -19.25; // bottom edge (rail top is at -20)
+pilot_scoop = 1.4; // 1 = flat face; higher = more scooped
+pilot_slices = 16;
+
+function pilot_outline(t) =
+    let (
+        nose_y = baseplate_front_y + 1 + (pilot_len - 1) * pow(t, pilot_scoop),
+        side_y = baseplate_front_y + 1.5 * t
+    )
+    [[-pilot_half_w, baseplate_front_y], [pilot_half_w, baseplate_front_y],
+     [pilot_half_w, side_y], [0.4, nose_y], [-0.4, nose_y],
+     [-pilot_half_w, side_y]];
+
+function pilot_z(t) = pilot_top_z + (pilot_bottom_z - pilot_top_z) * t;
+
+// Plough
+for (i = [0 : pilot_slices - 1]) {
+    t0 = i / pilot_slices;
+    t1 = (i + 1) / pilot_slices;
+    hull() {
+        translate([0, 0, pilot_z(t0) - 0.01])
+        linear_extrude(0.01) polygon(pilot_outline(t0));
+        translate([0, 0, pilot_z(t1)])
+        linear_extrude(0.01) polygon(pilot_outline(t1));
+    }
+}
+
+// Pilot Beam
+translate([0,baseplate_front_y + 0.5,-8.25])
+cube([23.5,1,3.5], center=true);
+
+// Pilot Deck
+translate([0,0,-6.5])
+linear_extrude(0.5)
+polygon([[-11.75, baseplate_front_y], [11.75, baseplate_front_y],
+         [11.75, baseplate_front_y + 1.2], [0, baseplate_front_y + 2.4],
+         [-11.75, baseplate_front_y + 1.2]]);
+
+// Bottom Lip
+translate([0,0,pilot_bottom_z - 0.4])
+linear_extrude(0.4)
+offset(delta = 0.3)
+polygon(pilot_outline(1));
 
 // Drive Box
-translate([0,-8,-13])
+translate([0,main_driver_pos,-13])
 cube([12,30,9], center=true);
 
 // Undercarriage Box
@@ -154,32 +363,25 @@ translate([0,15,-11])
 cube([8,25,5], center=true);
 
 // Pilot Bogie Box
-translate([0,40,-13])
-cube([12,20,10], center=true);
+translate([0,(front_pilot_pos + rear_pilot_pos) / 2,-13])
+cube([12,14,10], center=true);
 
 // Smoke Stack
 translate([0,43,10])
 cylinder(h = 5, r =3, $fn=180, center=true);
 
-// Left Rear Driver Axle
-translate([(driver_outset - 1)*-1,rear_driver_pos,driver_axle_v_center])
-rotate([0,90,0])
-cylinder(h = 2, r =2, $fn=180, center=true);
+// Driver Axles (front, main, rear)
+for (y = driver_positions) {
+    // Left
+    translate([(driver_outset - 1)*-1,y,driver_axle_v_center])
+    rotate([0,90,0])
+    cylinder(h = 2, r =2, $fn=180, center=true);
 
-// Left Front Driver Axle
-translate([(driver_outset - 1)*-1,front_driver_pos,driver_axle_v_center])
-rotate([0,90,0])
-cylinder(h = 2, r =2, $fn=180, center=true);
-
-// Right Front Driver Axle
-translate([driver_outset - 1,front_driver_pos,driver_axle_v_center])
-rotate([0,90,0])
-cylinder(h = 2, r =2, $fn=180, center=true);
-
-// Right Rear Driver Axle
-translate([driver_outset - 1,rear_driver_pos,driver_axle_v_center])
-rotate([0,90,0])
-cylinder(h = 2, r =2, $fn=180, center=true);
+    // Right
+    translate([driver_outset - 1,y,driver_axle_v_center])
+    rotate([0,90,0])
+    cylinder(h = 2, r =2, $fn=180, center=true);
+}
 
 // Right Steam Chest Main Cylinder
 translate([12,41,-15])
@@ -209,17 +411,16 @@ translate([-11.5,42,-11])
 rotate([90,0,0])
 cylinder(h = 16, r =1, $fn=180, center=true);
 
-// Right Connecting Rod
-translate([12,-8,-12])
-cube([1,18,1], center=true);
+// Right Running Gear
+running_gear_side(crank_angle);
 
-// Left Connecting Rod
-translate([-12,-8,-16])
-cube([1,18,1], center=true);
+// Left Running Gear
+mirror([1,0,0])
+running_gear_side(crank_angle + 90);
 
 // Masked Cab Roof Cylinder
 difference() {
-translate([0,-21,-12])
+translate([0,cab_pos,-12])
 rotate([90,0,0])
 cylinder(h = 17, r =26, $fn=180, center=true);
 
@@ -240,74 +441,74 @@ rotate([0,-20,0])
 cube([3.2,12,9], center=true);
 
 
-// Right Front Flanged Driver
-translate([driver_outset,front_driver_pos,driver_axle_v_center])
-rotate([90,0,90])
-bogie_wheel(10, 12, 2, 0.5, 0.5, 1, 0.3);
+// Flanged Drivers (front, main, rear)
+for (y = driver_positions) {
+    // Right
+    translate([driver_outset,y,driver_axle_v_center])
+    rotate([90,0,90])
+    bogie_wheel(10, 12, 2, 0.5, 0.5, 1, 0.3);
 
-// Right Rear Flanged Driver
-translate([driver_outset,rear_driver_pos,driver_axle_v_center])
-rotate([90,0,90])
-bogie_wheel(10, 12, 2, 0.5, 0.5, 1, 0.3);
-
-// Left Front Flanged Driver
-translate([driver_outset * -1,front_driver_pos,driver_axle_v_center])
-rotate([90,0,-90])
-bogie_wheel(10, 12, 2, 0.5, 0.5, 1, 0.3);
-
-// Left Rear Flanged Driver
-translate([driver_outset * -1,rear_driver_pos,driver_axle_v_center])
-rotate([90,0,-90])
-bogie_wheel(10, 12, 2, 0.5, 0.5, 1, 0.3);
+    // Left
+    translate([driver_outset * -1,y,driver_axle_v_center])
+    rotate([90,0,-90])
+    bogie_wheel(10, 12, 2, 0.5, 0.5, 1, 0.3);
+}
 
 
-// Pilot Bogie Box
+// Pilot Bogie Axles and Wheels (front, rear)
+for (y = [front_pilot_pos, rear_pilot_pos]) {
+    // Left Axle
+    translate([(pilot_outset - 1)*-1,y,pilot_axle_v_center])
+    rotate([0,90,0])
+    cylinder(h = 2, r =0.5, $fn=180, center=true);
 
-// Right Front Pilot Wheel Axle
-// Right Rear Pilot Wheel Axle
-// Left Front Pilot Wheel Axle
-// Left Rear Pilot Wheel Axle
+    // Right Axle
+    translate([pilot_outset - 1,y,pilot_axle_v_center])
+    rotate([0,90,0])
+    cylinder(h = 2, r =0.5, $fn=180, center=true);
 
-// Left Rear Pilot Wheel Axle
-translate([(pilot_outset - 1)*-1,rear_pilot_pos,pilot_axle_v_center])
-rotate([0,90,0])
-cylinder(h = 2, r =0.5, $fn=180, center=true);
+    // Right Wheel
+    translate([pilot_outset,y,pilot_axle_v_center])
+    rotate([90,0,90])
+    bogie_wheel(5, 7, 2, 0.5, 0.5, 1, 0.3);
 
-// Left Front Pilot Wheel Axle
-translate([(pilot_outset - 1)*-1,front_pilot_pos,pilot_axle_v_center])
-rotate([0,90,0])
-cylinder(h = 2, r =0.5, $fn=180, center=true);
-
-// Right Front Pilot Wheel Axle
-translate([pilot_outset - 1,front_pilot_pos,pilot_axle_v_center])
-rotate([0,90,0])
-cylinder(h = 2, r =0.5, $fn=180, center=true);
-
-// Right Rear Pilot Wheel Axle
-translate([pilot_outset - 1,rear_pilot_pos,pilot_axle_v_center])
-rotate([0,90,0])
-cylinder(h = 2, r =0.5, $fn=180, center=true);
+    // Left Wheel
+    translate([pilot_outset * -1,y,pilot_axle_v_center])
+    rotate([90,0,-90])
+    bogie_wheel(5, 7, 2, 0.5, 0.5, 1, 0.3);
+}
 
 
-// Right Front Pilot Wheel 
-translate([pilot_outset,front_pilot_pos,pilot_axle_v_center])
-rotate([90,0,90])
-bogie_wheel(5, 7, 2, 0.5, 0.5, 1, 0.3);
+// Trailing Bogie Box
+translate([0,(front_trailing_pos + rear_trailing_pos) / 2,-13])
+cube([12,12,10], center=true);
 
-// Right Rear Pilot Wheel 
-translate([pilot_outset,rear_pilot_pos,pilot_axle_v_center])
-rotate([90,0,90])
-bogie_wheel(5, 7, 2, 0.5, 0.5, 1, 0.3);
+// Trailing Bogie Axles and Wheels (front, rear)
+for (y = [front_trailing_pos, rear_trailing_pos]) {
+    // Left Axle
+    translate([(trailing_outset - 1)*-1,y,trailing_axle_v_center])
+    rotate([0,90,0])
+    cylinder(h = 2, r =0.5, $fn=180, center=true);
 
-// Left Front Pilot Wheel 
-translate([pilot_outset * -1,front_pilot_pos,pilot_axle_v_center])
-rotate([90,0,-90])
-bogie_wheel(5, 7, 2, 0.5, 0.5, 1, 0.3);
+    // Right Axle
+    translate([trailing_outset - 1,y,trailing_axle_v_center])
+    rotate([0,90,0])
+    cylinder(h = 2, r =0.5, $fn=180, center=true);
 
-// Left Rear Pilot Wheel 
-translate([pilot_outset * -1,rear_pilot_pos,pilot_axle_v_center])
-rotate([90,0,-90])
-bogie_wheel(5, 7, 2, 0.5, 0.5, 1, 0.3);
+    // Right Wheel
+    translate([trailing_outset,y,trailing_axle_v_center])
+    rotate([90,0,90])
+    bogie_wheel(5, 7, 2, 0.5, 0.5, 1, 0.3);
+
+    // Left Wheel
+    translate([trailing_outset * -1,y,trailing_axle_v_center])
+    rotate([90,0,-90])
+    bogie_wheel(5, 7, 2, 0.5, 0.5, 1, 0.3);
+}
+
+// Whistle
+translate([0,-10,9.8])
+whistle();
 
 // Bell
 translate([0,36,9])
