@@ -1,4 +1,6 @@
 // begin openscad
+// There are about 110k faces at 1x detail, so this may help with rendering. I rendered it at 1x in just under 5 minutes.
+detail = 0.5; 
 
 driver_axle_v_center = -15;
 driver_outset = 6.5;
@@ -37,8 +39,8 @@ valve_crosshead_pos = [30, -11];
 
 module link(x, p1, p2, r, t) {
     hull() {
-        translate([x, p1[0], p1[1]]) rotate([0, 90, 0]) cylinder(h = t, r = r, $fn = 40, center = true);
-        translate([x, p2[0], p2[1]]) rotate([0, 90, 0]) cylinder(h = t, r = r, $fn = 40, center = true);
+        translate([x, p1[0], p1[1]]) rotate([0, 90, 0]) cylinder(h = t, r = r, $fn = detail * 40, center = true);
+        translate([x, p2[0], p2[1]]) rotate([0, 90, 0]) cylinder(h = t, r = r, $fn = detail * 40, center = true);
     }
 }
 
@@ -54,9 +56,9 @@ module running_gear_side(a) {
           driver_axle_v_center];                         // wrist pin
 
     // Crankpins
-    translate([8.5, mp[0], mp[1]]) rotate([0, 90, 0]) cylinder(h = 2.8, r = 0.5, $fn = 40);
+    translate([8.5, mp[0], mp[1]]) rotate([0, 90, 0]) cylinder(h = 2.8, r = 0.5, $fn = detail * 40);
     for (p = [fp, rp])
-        translate([8.5, p[0], p[1]]) rotate([0, 90, 0]) cylinder(h = 1.0, r = 0.5, $fn = 40);
+        translate([8.5, p[0], p[1]]) rotate([0, 90, 0]) cylinder(h = 1.0, r = 0.5, $fn = detail * 40);
 
     // Coupling Rod
     link(9.0, rp, fp, 0.6, 0.7);
@@ -66,7 +68,7 @@ module running_gear_side(a) {
 
     // Crosshead and wrist pin
     translate([12, ch[0], ch[1]]) cube([1.8, 2, 2], center = true);
-    translate([9.6, ch[0], ch[1]]) rotate([0, 90, 0]) cylinder(h = 1.6, r = 0.4, $fn = 40);
+    translate([9.6, ch[0], ch[1]]) rotate([0, 90, 0]) cylinder(h = 1.6, r = 0.4, $fn = detail * 40);
 
     // Crosshead Guides
     for (gz = [driver_axle_v_center + 1.25, driver_axle_v_center - 1.25])
@@ -82,7 +84,7 @@ module running_gear_side(a) {
     // Piston Rod
     translate([12, (ch[0] + 1 + cylinder_rear_y) / 2, driver_axle_v_center])
         rotate([90, 0, 0])
-            cylinder(h = cylinder_rear_y - ch[0] - 1, r = 0.35, $fn = 40, center = true);
+            cylinder(h = cylinder_rear_y - ch[0] - 1, r = 0.35, $fn = detail * 40, center = true);
 
     // Return Crank and Eccentric Rod
     link(10.8, mp, ep, 0.45, 0.6);
@@ -99,12 +101,12 @@ module running_gear_side(a) {
     translate([11.55, valve_crosshead_pos[0], valve_crosshead_pos[1]]) cube([1, 1, 1], center = true);
     translate([11.5, (valve_crosshead_pos[0] + 34) / 2, valve_crosshead_pos[1]])
         rotate([90, 0, 0])
-            cylinder(h = 34 - valve_crosshead_pos[0], r = 0.3, $fn = 40, center = true);
+            cylinder(h = 34 - valve_crosshead_pos[0], r = 0.3, $fn = detail * 40, center = true);
 }
 
 // Whistle
 module whistle() {
-    $fn = 60;
+    $fn = detail * 60;
     cylinder(h = 1.5, r = 0.3); // stem
     translate([0, 0, 1.5]) cylinder(h = 0.6, r = 0.55); // valve body
     translate([0, 0, 2.1]) cylinder(h = 2.5, r = 0.7); // resonator
@@ -114,7 +116,7 @@ module whistle() {
 
 // Buffers
 module buffer() {
-    $fn = 60;
+    $fn = detail * 60;
     cylinder(h = 0.4, r = 1.4);                                   // flange
     cylinder(h = 1.8, r = 0.8);                                   // stock
     translate([0, 0, 1.8]) cylinder(h = 0.4, r = 1.6);            // head
@@ -123,7 +125,7 @@ module buffer() {
 
 // Headlamp
 module lamp() {
-    $fn = 80;
+    $fn = detail * 80;
     cylinder(h = 0.3, r = 2.6);                                  // mounting flange
     translate([0, 0, 0.3]) cylinder(h = 1.0, r1 = 2.0, r2 = 2.3);  // housing
     translate([0, 0, 1.3]) difference() {                        // front rim
@@ -141,7 +143,7 @@ module lamp() {
 
 // Bogie Wheel Function
 module bogie_wheel(td, fd, ww, fw, ff, ad, tt) {
-    $fn = 100;
+    $fn = detail * 100;
     tread_r  = td / 2;
     flange_r = fd / 2;
     axle_r   = ad / 2;
@@ -159,6 +161,7 @@ module bogie_wheel(td, fd, ww, fw, ff, ad, tt) {
 
 // Riveting!
 module sphere_ring(ss, rs, sc) {
+    $fn = detail * 8;
     step_angle = 360 / sc;
     ring_radius = rs / 2;
 
@@ -171,7 +174,7 @@ module sphere_ring(ss, rs, sc) {
 
 
 module bell(h, top_d, flare, wall, add_loop) {
-    $fn = 100;
+    $fn = detail * 100;
     
     r_top = top_d / 2;
     steps = 60; // Resolution of the vertical curve
@@ -223,17 +226,17 @@ module bell(h, top_d, flare, wall, add_loop) {
 // Boiler Cylinder
 translate([0,16,0])
 rotate([90,0,0])
-cylinder(h = 64, r =10, $fn=180, center=true);
+cylinder(h = 64, r =10, $fn=detail*180, center=true);
 
 // Boilerplate
 translate([0,48,0])
 rotate([90,0,0])
-cylinder(h = 2, r =8, $fn=180, center=true);
+cylinder(h = 2, r =8, $fn=detail*180, center=true);
 
 // Boilerplate Cap
 translate([0,48.5,0])
 rotate([90,0,0])
-cylinder(h = 2, r =5, $fn=180, center=true);
+cylinder(h = 2, r =5, $fn=detail*180, center=true);
 
 // Boiler Plate Cap Rivets
 translate([0,49.5,0])
@@ -247,21 +250,21 @@ lamp();
 
 // Steam Dome
 translate([0,12,9])
-sphere(3, $fn=180);
+sphere(3, $fn=detail*180);
 
 // Sand Dome
 translate([0,26,8])
-sphere(4, $fn=180);
+sphere(4, $fn=detail*180);
 
 // Boiler Rail Right
 translate([8,16,6])
 rotate([90,0,0])
-cylinder(h = 64, r =0.7, $fn=180, center=true);
+cylinder(h = 64, r =0.7, $fn=detail*180, center=true);
 
 // Boiler Rail Left
 translate([-8,16,6])
 rotate([90,0,0])
-cylinder(h = 64, r =0.7, $fn=180, center=true);
+cylinder(h = 64, r =0.7, $fn=detail*180, center=true);
 
 // Boiler Bands
 boiler_band_positions = [-12, -3, 6, 18, 32, 46.5];
@@ -273,7 +276,7 @@ for (y = boiler_band_positions) {
     // Band
     translate([0,y,0])
     rotate([90,0,0])
-    cylinder(h = boiler_band_width, r = boiler_band_r, $fn=180, center=true);
+    cylinder(h = boiler_band_width, r = boiler_band_r, $fn=detail*180, center=true);
 
     // Rivet Rings
     for (dy = [-1, 1])
@@ -287,7 +290,7 @@ for (s = [-1, 1])
     for (y = [-15 : 1.5 : 47])
         if (min([for (b = boiler_band_positions) abs(y - b)]) > 1.2)
             translate([s * 10.05 * cos(25), y, -10.05 * sin(25)])
-            sphere(d = boiler_rivet_d, $fn = 12);
+            sphere(d = boiler_rivet_d, $fn = detail * 12);
 
 // Dunno
 //translate([0,-5,-8])
@@ -394,61 +397,61 @@ cube([12,14,10], center=true);
 
 // Smoke Stack
 translate([0,43,10])
-cylinder(h = 5, r =3, $fn=180, center=true);
+cylinder(h = 5, r =3, $fn=detail*180, center=true);
 
 // Driver Axles (front, main, rear)
 for (y = driver_positions) {
     // Left
     translate([(driver_outset - 1)*-1,y,driver_axle_v_center])
     rotate([0,90,0])
-    cylinder(h = 2, r =2, $fn=180, center=true);
+    cylinder(h = 2, r =2, $fn=detail*180, center=true);
 
     // Right
     translate([driver_outset - 1,y,driver_axle_v_center])
     rotate([0,90,0])
-    cylinder(h = 2, r =2, $fn=180, center=true);
+    cylinder(h = 2, r =2, $fn=detail*180, center=true);
 }
 
 // Right Steam Chest Main Cylinder
 translate([12,41,-15])
 rotate([90,0,0])
-cylinder(h = 15, r =3, $fn=180, center=true);
+cylinder(h = 15, r =3, $fn=detail*180, center=true);
 
 // Right Steam Chest Main Cylinder Rounding
 translate([12,48.5,-15])
-sphere(3, $fn=100);
+sphere(3, $fn=detail*100);
 
 // Left Steam Chest Main Cylinder
 translate([-12,41,-15])
 rotate([90,0,0])
-cylinder(h = 15, r =3, $fn=180, center=true);
+cylinder(h = 15, r =3, $fn=detail*180, center=true);
 
 // Left Steam Chest Main Cylinder Rounding
 translate([-12,48.5,-15])
-sphere(3, $fn=100);
+sphere(3, $fn=detail*100);
 
 // Right Steam Chest Upper Cylinder
 translate([11.5,42,-11])
 rotate([90,0,0])
-cylinder(h = 16, r =1, $fn=180, center=true);
+cylinder(h = 16, r =1, $fn=detail*180, center=true);
 
 // Left Steam Chest Upper Cylinder
 translate([-11.5,42,-11])
 rotate([90,0,0])
-cylinder(h = 16, r =1, $fn=180, center=true);
+cylinder(h = 16, r =1, $fn=detail*180, center=true);
 
 // Right Running Gear
-running_gear_side(crank_angle);
+//running_gear_side(crank_angle);
 
 // Left Running Gear
-mirror([1,0,0])
-running_gear_side(crank_angle + 90);
+//mirror([1,0,0])
+//running_gear_side(crank_angle + 90);
 
 // Masked Cab Roof Cylinder
 difference() {
 translate([0,cab_pos,-12])
 rotate([90,0,0])
-cylinder(h = 17, r =26, $fn=180, center=true);
+cylinder(h = 17, r =26, $fn=detail*180, center=true);
 
 translate([0,0,-38.5])
 cube([100,100,100], center=true);
@@ -457,13 +460,13 @@ cube([100,100,100], center=true);
 // Left Steam Chest Vertical Cylinder
 translate([-10,42,-10])
 rotate([0,20,0])
-//cylinder(h = 9, r =2, $fn=100, center=true);
+//cylinder(h = 9, r =2, $fn=detail*100, center=true);
 cube([3.2,12,9], center=true);
 
 // Right Steam Chest Vertical Cylinder
 translate([10,42,-10])
 rotate([0,-20,0])
-//cylinder(h = 9, r =2, $fn=100, center=true);
+//cylinder(h = 9, r =2, $fn=detail*100, center=true);
 cube([3.2,12,9], center=true);
 
 
@@ -486,12 +489,12 @@ for (y = [front_pilot_pos, rear_pilot_pos]) {
     // Left Axle
     translate([(pilot_outset - 1)*-1,y,pilot_axle_v_center])
     rotate([0,90,0])
-    cylinder(h = 2, r =0.5, $fn=180, center=true);
+    cylinder(h = 2, r =0.5, $fn=detail*180, center=true);
 
     // Right Axle
     translate([pilot_outset - 1,y,pilot_axle_v_center])
     rotate([0,90,0])
-    cylinder(h = 2, r =0.5, $fn=180, center=true);
+    cylinder(h = 2, r =0.5, $fn=detail*180, center=true);
 
     // Right Wheel
     translate([pilot_outset,y,pilot_axle_v_center])
@@ -514,12 +517,12 @@ for (y = [front_trailing_pos, rear_trailing_pos]) {
     // Left Axle
     translate([(trailing_outset - 1)*-1,y,trailing_axle_v_center])
     rotate([0,90,0])
-    cylinder(h = 2, r =0.5, $fn=180, center=true);
+    cylinder(h = 2, r =0.5, $fn=detail*180, center=true);
 
     // Right Axle
     translate([trailing_outset - 1,y,trailing_axle_v_center])
     rotate([0,90,0])
-    cylinder(h = 2, r =0.5, $fn=180, center=true);
+    cylinder(h = 2, r =0.5, $fn=detail*180, center=true);
 
     // Right Wheel
     translate([trailing_outset,y,trailing_axle_v_center])
