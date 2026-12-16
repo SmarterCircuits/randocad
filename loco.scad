@@ -44,6 +44,57 @@ module sphere_ring(ss, rs, sc) {
     }
 }
 
+
+module bell(h, top_d, flare, wall, add_loop) {
+    $fn = 100;
+    
+    r_top = top_d / 2;
+    steps = 60; // Resolution of the vertical curve
+    
+    // 1. Generate the outer profile points from top center down to the flared lip
+    outer_pts = [
+        for (i = [0 : steps])
+            let (
+                t = i / steps, // Normalized progress from 0 (top) to 1 (bottom)
+                // Smooth dome at the top using a circular arc for the first 25%, then straight/flared body
+                z = h * (1 - t),
+                dome_factor = (t < 0.25) ? sqrt(1 - pow(1 - (t / 0.25), 2)) : 1,
+                // Exponential flare near the bottom lip
+                flare_curve = flare * pow(t, 3.5),
+                r = (r_top * dome_factor) + flare_curve
+            )
+            [r, z]
+    ];
+
+    // 2. Generate the inner profile points in reverse (bottom lip back up to top center)
+    inner_pts = [
+        for (i = [steps : -1 : 0])
+            let (
+                t = i / steps,
+                z = (h - wall) * (1 - t),
+                r_inner_top = max(0, r_top - wall),
+                dome_factor = (t < 0.25) ? sqrt(1 - pow(1 - (t / 0.25), 2)) : 1,
+                flare_curve = flare * pow(t, 3.5),
+                r = (r_inner_top * dome_factor) + flare_curve
+            )
+            [r, z]
+    ];
+
+    // 3. Revolve the combined 2D cross-section 360 degrees
+    rotate_extrude(angle = 360) {
+        polygon(points = concat(outer_pts, inner_pts));
+    }
+
+    // 4. Optional hanging loop on top
+    if (add_loop) {
+        translate([0, 0, h + wall])
+            rotate([90, 0, 0])
+                rotate_extrude()
+                    translate([wall * 1.5, 0, 0])
+                        circle(r = wall * 0.75);
+    }
+}
+
 // Boiler Cylinder
 translate([0,16,0])
 rotate([90,0,0])
@@ -257,3 +308,7 @@ bogie_wheel(5, 7, 2, 0.5, 0.5, 1, 0.3);
 translate([pilot_outset * -1,rear_pilot_pos,pilot_axle_v_center])
 rotate([90,0,-90])
 bogie_wheel(5, 7, 2, 0.5, 0.5, 1, 0.3);
+
+// Bell
+translate([0,36,9])
+bell(4,2,1,0.25,true);
